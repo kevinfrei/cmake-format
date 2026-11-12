@@ -75,43 +75,53 @@ export enum ConditionType {
   Simple = 'Simple',
 }
 
-export type UnaryOperator =
-  | 'NOT'
-  | 'COMMAND'
-  | 'POLICY'
-  | 'TARGET'
-  | 'TEST'
-  | 'DEFINED'
-  | 'EXISTS'
-  | 'IS_READABLE'
-  | 'IS_WRITABLE'
-  | 'IS_EXECUTABLE'
-  | 'IS_DIRECTORY'
-  | 'IS_SYMLINK'
-  | 'IS_ABSOLUTE';
+export const unaryOperators = [
+   'NOT',
+   'COMMAND',
+   'POLICY',
+   'TARGET',
+   'TEST',
+   'DEFINED',
+   'EXISTS',
+   'IS_READABLE',
+   'IS_WRITABLE',
+   'IS_EXECUTABLE',
+   'IS_DIRECTORY',
+   'IS_SYMLINK',
+   'IS_ABSOLUTE'] as const;
 
-export type BinaryOperator =
-  | 'AND'
-  | 'OR'
-  | 'STREQUAL'
-  | 'EQUAL'
-  | 'LESS'
-  | 'GREATER'
-  | 'MATCHES'
-  | 'IN_LIST'
-  | 'LESS_EQUAL'
-  | 'GREATER_EQUAL'
-  | 'IS_NEWER_THAN'
-  | 'STRLESS'
-  | 'STRGREATER'
-  | 'STRGREATER_EQUAL'
-  | 'STRLESS_EQUAL'
-  | 'VERSION_LESS'
-  | 'VERSION_GREATER'
-  | 'VERSION_EQUAL'
-  | 'VERSION_LESS_EQUAL'
-  | 'VERSION_GREATER_EQUAL'
-  | 'PATH_EQUAL';
+export type UnaryOperator = typeof unaryOperators[number];
+
+export const binaryOperators = ['AND'
+  , 'OR',
+   'STREQUAL',
+   'EQUAL',
+   'LESS',
+   'GREATER',
+   'MATCHES',
+   'IN_LIST',
+   'LESS_EQUAL',
+   'GREATER_EQUAL',
+   'IS_NEWER_THAN',
+   'STRLESS',
+   'STRGREATER',
+   'STRGREATER_EQUAL',
+   'STRLESS_EQUAL',
+   'VERSION_LESS',
+   'VERSION_GREATER',
+   'VERSION_EQUAL',
+   'VERSION_LESS_EQUAL',
+   'VERSION_GREATER_EQUAL',
+   'PATH_EQUAL'] as const;
+
+export type BinaryOperator = typeof binaryOperators[number];
+
+// Plus empty strings and strings ending in "-NOTFOUND"?
+export const falseConstants = ['0', 'OFF', 'NO', 'FALSE', 'N', 'IGNORE', 'NOTFOUND'] as const;
+export type FalseConstants = typeof falseConstants[number];
+
+export const trueConstatns = ['1', 'ON', 'YES', 'TRUE', 'Y'] as const;
+export type TrueConstants = typeof trueConstatns[number];
 
 export type SimpleCondition = {
   type: ConditionType.Simple;
@@ -155,7 +165,7 @@ export type ConditionalBlock = {
 
 export type ElseIfBlock = {
   type: ASTNode.ElseIfBlock;
-  condition: ArgList;
+  condition: Condition;
   body: Statement[];
   tailComment?: string;
 };
@@ -247,7 +257,7 @@ export function mkGroupedArg(value: ArgList): GroupedArg {
 }
 
 export function mkConditionalBlock(
-  condition: ArgList,
+  condition: Condition,
   body: Statement[],
   elseifBlocks: ElseIfBlock[],
   elseBlock?: ElseBlock,
@@ -280,7 +290,7 @@ export function mkDirective(value: string): Directive {
 }
 
 export function mkElseIfBlock(
-  condition: ArgList,
+  condition: Condition,
   body: Statement[],
   tailComment?: string,
 ): ElseIfBlock {
@@ -366,6 +376,25 @@ function parseCommandInvocation(tokens: TokenStream): CommandInvocation {
   return mkCommandInvocation(name, args, tailComment);
 }
 
+function isUnaryOperator(op: string): op is UnaryOperator {
+  return unaryOperators.includes(op);
+}
+
+function isBinaryOperator(op: string): op is BinaryOperator {
+  return binaryOperators.includes(op);
+}
+
+function parseCondition(tokens: TokenStream): Condition {
+  tokens.expectOpenParen();
+  // TODO: Parse the conditional in here
+  if (tokens.peek().isOpenParen()) {
+    // Parse a condition and make it a parenthesized condition
+    const parenthesized = parseCondition(tokens);    
+  }
+  tokens.expectCloseParen();
+  return {}
+}
+
 function parseArguments(tokens: TokenStream): ArgList {
   const args: Argument[] = [];
   tokens.expectOpenParen();
@@ -443,7 +472,7 @@ function parseConditionalBlock(
   state: ParserState,
 ): ConditionalBlock {
   tokens.expectIdentifier('if');
-  const condition = parseArguments(tokens);
+  const condition = parseCondition(tokens);
 
   const ifTailComment = chkTail(tokens);
 
@@ -487,7 +516,7 @@ function parseElseIfBlock(
   state: ParserState,
 ): ElseIfBlock {
   tokens.expectIdentifier('elseif');
-  const condition = parseArguments(tokens);
+  const condition = parseCondition(tokens);
   const tailComment = chkTail(tokens);
   const body: Statement[] = [];
   while (!tokens.peek().isIdentifier(['elseif', 'else', 'endif'])) {
