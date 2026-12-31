@@ -34,9 +34,12 @@ source-controlled repository. If you're a node user, you should use
 
 ### Configuration
 
-To change various settings, create a `.passablerc.json` file, and put it
-alongside (or 'above') the root of your CMake project. The JSON file is a single
-object (so, wrap it in `{}`'s) and can contain any of the following options:
+Passable searches from the current working directory up through its parents. In
+each directory it checks `.passablerc.json`, then `.passablerc`, then the
+`passable` field in `package.json`. The first configuration found wins.
+
+Both standalone files use the same JSON object format. The available options
+are:
 
 - **`"useTabs"`**: true or false
   - kinda self-explanatory...
