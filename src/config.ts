@@ -86,14 +86,14 @@ export function getEOL(config: Partial<Configuration>): string {
 }
 
 function readConfigFile(): Partial<Configuration> | undefined {
-  // Look up the directory tree for the file named ".passablerc.json"
   let currentDir = process.cwd();
   // This needs to handle both windows & *nix termination conditions:
   while (path.dirname(currentDir) != currentDir) {
-    const configFile = path.join(currentDir, '.passablerc.json');
-    if (fs.existsSync(configFile)) {
-      const data = fs.readFileSync(configFile, 'utf-8');
+    for (const name of ['.passablerc.json', '.passablerc']) {
+      const configFile = path.join(currentDir, name);
+      if (!fs.existsSync(configFile)) continue;
       try {
+        const data = fs.readFileSync(configFile, 'utf-8');
         const json = JSON.parse(data);
         return chkConfig(json) ? json : {};
       } catch (error) {

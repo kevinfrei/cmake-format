@@ -1,9 +1,34 @@
 import { describe, expect, test } from 'bun:test';
+import * as fs from 'fs';
+import { tmpdir } from 'os';
 import * as path from 'path';
 import { loadConfig } from '../config';
 import { getTestFileName, printString } from './test-helpers';
 
 describe('config', () => {
+  test('looks for .passablerc in each directory before moving up', () => {
+    const cwd = process.cwd();
+    const dir = fs.mkdtempSync(path.join(tmpdir(), 'passable-'));
+    try {
+      process.chdir(dir);
+      fs.writeFileSync('.passablerc.json', '{"tabWidth": 2}');
+      fs.mkdirSync('project');
+      process.chdir('project');
+      fs.writeFileSync('package.json', '{"passable": {"tabWidth": 3}}');
+      fs.mkdirSync('src');
+      process.chdir('src');
+
+      expect(loadConfig().tabWidth).toBe(3);
+      fs.writeFileSync('../.passablerc', '{"tabWidth": 4}');
+      expect(loadConfig().tabWidth).toBe(4);
+      fs.writeFileSync('../.passablerc.json', '{"tabWidth": 5}');
+      expect(loadConfig().tabWidth).toBe(5);
+    } finally {
+      process.chdir(cwd);
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test('parsing (or not) a file', () => {
     const cwd = process.cwd();
     try {
